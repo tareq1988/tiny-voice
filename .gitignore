@@ -1,0 +1,5 @@
+.toolchain/
+build/
+Vendor/tinyasr/target/
+TinyVoice.xcodeproj/
+.DS_Store
