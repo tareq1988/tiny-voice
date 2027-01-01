@@ -87,7 +87,22 @@ final class KeyboardModel: ObservableObject {
         timer = nil
     }
 
-    func toggleMic() { isListening ? stop() : start() }
+    private var isMicPressed = false
+    private var startedByPress = false
+
+    /// Starts as soon as the finger lands: waiting for it to lift cuts off the first word.
+    func pressMic() {
+        guard !isMicPressed else { return }  // the finger only moved
+        isMicPressed = true
+        startedByPress = !isListening && !isFinishing
+        if startedByPress { start() }
+    }
+    func endMicPress() { isMicPressed = false }
+
+    /// The button's own action: stops, and also serves VoiceOver, which sends no touches.
+    func releaseMic() {
+        if startedByPress { startedByPress = false } else { isListening ? stop() : start() }
+    }
 
     private func start() {
         let utterance = UUID()

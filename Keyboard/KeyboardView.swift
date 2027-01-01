@@ -146,7 +146,10 @@ struct KeyboardView: View {
 
     @ViewBuilder private var mic: some View {
         if model.isAlive {
-            Button { model.toggleMic() } label: { micFace(model.isListening ? "stop.fill" : "mic.fill") }
+            Button { model.releaseMic() } label: { micFace(model.isListening ? "stop.fill" : "mic.fill") }
+                .simultaneousGesture(DragGesture(minimumDistance: 0)
+                    .onChanged { _ in model.pressMic() }
+                    .onEnded { _ in model.endMicPress() })
                 .disabled(model.isFinishing || !model.hasFullAccess)
                 .accessibilityLabel(model.isListening ? "Stop dictation" : "Start dictation")
         } else {
