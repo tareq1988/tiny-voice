@@ -91,13 +91,28 @@ final class KeyboardTests: XCTestCase {
         XCTAssertEqual(typed(), " খাম০৫৳ক্যবরকতনবরকতন", "no lost or doubled taps")
         tap("Voice", "English")
         snap("english")
+        let bangla = draft.value as? String ?? ""
+        func english() -> String { String((draft.value as? String ?? "").dropFirst(bangla.count)) }
+        tap("ABC")
+        XCTAssertTrue(app.buttons["q"].firstMatch.waitForExistence(timeout: 3), "no capital in the middle of a sentence")
+        snap("abc")
+        tap("Space", "h", "i", ".", "Space", "T", "o")
+        XCTAssertEqual(english(), " hi. To", "capital after a full stop")
+        app.buttons["p"].firstMatch.press(forDuration: 0.7)
+        app.buttons["Shift"].firstMatch.doubleTap()
+        tap("O", "K", "Shift", "a", "123")
+        snap("123")
+        tap("5", "ABC", "b")
+        XCTAssertEqual(english(), " hi. To0OKa5b")
+        tap("Voice")
 
         let texts = app.descendants(matching: .any)["Dictated texts"].firstMatch
-        for _ in 0..<4 where !(texts.exists && texts.isHittable) { draft.swipeUp() }
+        let clear = app.buttons["Clear stored data"].firstMatch
+        for _ in 0..<4 where !(clear.exists && clear.isHittable) { draft.exists && draft.isHittable ? draft.swipeUp() : app.swipeUp() }
         XCTAssertEqual(texts.value as? String, "1")
         XCTAssertEqual(app.descendants(matching: .any)["Voice recordings"].firstMatch.value as? String, "0")
         snap("stored")
-        app.buttons["Clear stored data"].tap()
+        clear.tap()
         XCTAssertEqual(texts.value as? String, "0")
         let about = app.buttons["About, privacy and credits"].firstMatch
         for _ in 0..<4 where !(about.exists && about.isHittable) { app.swipeUp() }

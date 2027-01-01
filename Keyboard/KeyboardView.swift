@@ -52,36 +52,44 @@ struct KeyboardView: View {
     }
 
     private var letters: some View {
+        let isBangla = model.language == .bangla
         let rows = switch model.layer {
-        case .base: BanglaKeys.base
-        case .shifted: BanglaKeys.shifted
-        case .symbols: BanglaKeys.symbols
+        case .base: isBangla ? BanglaKeys.base : EnglishKeys.base
+        case .shifted, .locked: isBangla ? BanglaKeys.shifted : EnglishKeys.shifted
+        case .symbols: isBangla ? BanglaKeys.symbols : EnglishKeys.symbols
         }
+        let digits = isBangla ? BanglaKeys.digits : EnglishKeys.digits
+        let shiftIcon = switch model.layer {
+        case .locked: "capslock.fill"
+        case .shifted: "shift.fill"
+        default: "shift"
+        }
+        let stop = isBangla ? "।" : "."
         return VStack(spacing: 9) {
             HStack(spacing: 5) {
                 ForEach(Array(rows[0].enumerated()), id: \.element) { column, text in
-                    letterKey(text, digit: model.layer != .symbols && column < 10 ? BanglaKeys.digits[column] : nil)
+                    letterKey(text, digit: model.layer != .symbols && column < 10 ? digits[column] : nil)
                 }
             }
             HStack(spacing: 5) { ForEach(rows[1], id: \.self) { letterKey($0) } }
+                .padding(.horizontal, rows[1].count == 9 ? 20 : 0)
             HStack(spacing: 5) {
                 if model.layer != .symbols {
-                    key("Shift", icon: model.layer == .shifted ? "shift.fill" : "shift", height: Self.letterHeight) {
-                        model.layer = model.layer == .shifted ? .base : .shifted
-                    }
+                    key("Shift", icon: shiftIcon, height: Self.letterHeight) { model.tapShift() }
                 }
                 ForEach(rows[2], id: \.self) { letterKey($0) }
                 key("Delete", icon: "delete.left", minWidth: 58, height: Self.letterHeight) { model.delete() }.buttonRepeatBehavior(.enabled)
             }
             HStack(spacing: 5) {
-                key(model.layer == .symbols ? "কখগ" : "১২৩", height: Self.letterHeight) {
+                key(model.layer == .symbols ? lettersTitle : isBangla ? "১২৩" : "123", height: Self.letterHeight) {
                     model.layer = model.layer == .symbols ? .base : .symbols
+                    model.updateShift()
                 }
                 if model.showsGlobe { key("Next keyboard", icon: "globe", height: Self.letterHeight) { model.nextKeyboard() } }
-                key("Voice", icon: "mic.fill", height: Self.letterHeight) { model.showsLetters = false; model.layer = .base }
+                key("Voice", icon: "mic.fill", height: Self.letterHeight) { model.toggleLetters() }
                 key(",", height: Self.letterHeight) { model.punctuate(",") }
-                key("Space", face: "স্পেস", width: .infinity, height: Self.letterHeight) { model.type(" ") }
-                key("।", height: Self.letterHeight) { model.punctuate("।") }
+                key("Space", face: isBangla ? "স্পেস" : "space", width: .infinity, height: Self.letterHeight) { model.type(" ") }
+                key(stop, height: Self.letterHeight) { model.punctuate(Character(stop)) }
                 key("?", height: Self.letterHeight) { model.punctuate("?") }
                 key("Return", icon: "return", height: Self.letterHeight) { model.type("\n") }
             }
@@ -92,25 +100,24 @@ struct KeyboardView: View {
 
     private func letterKey(_ text: String, digit: String? = nil) -> some View {
         LetterKey(text: text, digit: digit, height: Self.letterHeight) {
-            if $0 == "!" { model.punctuate("!") } else { model.typeBangla($0) }
+            if $0 == "!" { model.punctuate("!") } else { model.typeLetter($0) }
         }
     }
 
     private func characterKey(_ text: String, height: CGFloat) -> some View {
         key(text, width: .infinity, minWidth: 0, height: height) {
             if text == "!" { model.punctuate("!") }
-            else if model.language == .bangla { model.typeBangla(text) }
-            else { model.type(text) }
+            else { model.typeLetter(text) }
         }
         .font(.title3)
     }
 
+    private var lettersTitle: String { model.language == .bangla ? "কখগ" : "ABC" }
+
     private var bottomRow: some View {
         HStack(spacing: 5) {
             if model.showsGlobe { key("Next keyboard", icon: "globe") { model.nextKeyboard() } }
-            if model.language == .bangla {
-                key("কখগ") { model.showsLetters = true }.disabled(isBusy)
-            }
+            key(lettersTitle) { model.toggleLetters() }.disabled(isBusy)
             key("Space", width: .infinity) { model.type(" ") }
             key(model.language == .bangla ? "।" : ".") { model.punctuate(model.language == .bangla ? "।" : ".") }
             key(",") { model.punctuate(",") }

@@ -29,6 +29,11 @@ final class KeyboardViewController: UIInputViewController {
         model.appear()
     }
 
+    override func textDidChange(_ textInput: UITextInput?) {
+        super.textDidChange(textInput)
+        model.updateShift()
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         model.disappear()
@@ -44,7 +49,9 @@ final class KeyboardModel: ObservableObject {
     @Published var showsLetters = false
     @Published var layer = Layer.base
 
-    enum Layer { case base, shifted, symbols }
+    enum Layer { case base, shifted, locked, symbols }
+
+    private var lastShiftTap = Date.distantPast
 
     @Published var language: Language {
         didSet { UserDefaults.standard.set(language.rawValue, forKey: "language") }
@@ -101,8 +108,37 @@ final class KeyboardModel: ObservableObject {
         if let text = insertion?.next(from: state, before: proxy.documentContextBeforeInput) { proxy.insertText(text) }
     }
 
-    func type(_ text: String) { controller?.textDocumentProxy.insertText(text) }
-    func typeBangla(_ key: String) {
+    func type(_ text: String) {
+        controller?.textDocumentProxy.insertText(text)
+        updateShift()
+    }
+    func toggleLetters() {
+        showsLetters.toggle()
+        layer = .base
+        updateShift()
+    }
+
+    /// Two quick taps lock capitals. Bangla has no use for that.
+    func tapShift() {
+        let isDouble = language == .english && Date().timeIntervalSince(lastShiftTap) < 0.35
+        lastShiftTap = Date()
+        layer = isDouble ? .locked : layer == .base ? .shifted : .base
+    }
+
+    /// Capital at the start of a sentence, unless the text field asks for none (passwords, addresses).
+    func updateShift() {
+        guard language == .english, showsLetters, layer == .base || layer == .shifted,
+              let proxy = controller?.textDocumentProxy else { return }
+        let wanted = proxy.autocapitalizationType ?? .sentences
+        layer = wanted != .none && EnglishKeys.startsSentence(before: proxy.documentContextBeforeInput) ? .shifted : .base
+    }
+
+    func typeLetter(_ key: String) {
+        guard language == .english else { return typeBangla(key) }
+        controller?.textDocumentProxy.insertText(key)
+        updateShift()
+    }
+    private func typeBangla(_ key: String) {
         if layer == .shifted { layer = .base }  // shift lasts for one key
         guard let proxy = controller?.textDocumentProxy else { return }
         let before = proxy.documentContextBeforeInput
@@ -116,7 +152,11 @@ final class KeyboardModel: ObservableObject {
         guard let proxy = controller?.textDocumentProxy else { return }
         for _ in 0..<Punctuation.deletions(for: mark, before: proxy.documentContextBeforeInput) { proxy.deleteBackward() }
         proxy.insertText(String(mark))
+        updateShift()
     }
-    func delete() { controller?.textDocumentProxy.deleteBackward() }
+    func delete() {
+        controller?.textDocumentProxy.deleteBackward()
+        updateShift()
+    }
     func nextKeyboard() { controller?.advanceToNextInputMode() }
 }
