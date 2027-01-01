@@ -16,9 +16,12 @@ final class KeyboardTests: XCTestCase {
         continueAfterFailure = false
         app.launchEnvironment["TINYVOICE_TEST_WAV"] = ProcessInfo.processInfo.environment["TINYVOICE_TEST_WAV"]
         app.launch()
+        XCTAssertTrue(app.staticTexts["TinyVoice"].waitForExistence(timeout: 5))
+        snap("home")
         enableKeyboard()
         app.activate()
 
+        app.swipeDown()
         let draft = app.descendants(matching: .any)["draft"].firstMatch
         // A tap during the switch back from Settings can get lost.
         for _ in 0..<3 where !app.keyboards.firstMatch.exists {
@@ -34,9 +37,10 @@ final class KeyboardTests: XCTestCase {
         snap("keyboard")
         if !open.exists { print("TREE", app.debugDescription) }
         XCTAssertTrue(open.exists, "voice keyboard did not appear")
+        app.buttons["বাংলা"].firstMatch.tap()  // the keyboard remembers the last language
         open.tap()
-        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
-        if allow.waitForExistence(timeout: 2) { print("NOTE system asked before opening the app"); allow.tap() }
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 2) { allow.tap() }  // microphone, on first use
         snap("after-open")
         XCTAssertTrue(app.buttons["Stop listening session"].waitForExistence(timeout: 8), "mic tap did not start the session")
 
@@ -61,10 +65,59 @@ final class KeyboardTests: XCTestCase {
         app.buttons["?"].firstMatch.tap()
         let edited = draft.value as? String ?? ""
         XCTAssertEqual(edited, String(text.dropLast()) + "?", "marks should replace each other")
+
+        func tap(_ keys: String...) { for k in keys { app.buttons[k].firstMatch.tap() } }
+        func typed() -> String { String((draft.value as? String ?? "").dropFirst(edited.count)) }
+        tap("Space", "কখগ")
+        XCTAssertTrue(app.buttons["ক"].firstMatch.waitForExistence(timeout: 3))
+        snap("letters")
+        tap("ক", "ি")
+        XCTAssertEqual(typed(), " কি")
+        tap("Voice", "ে")
+        XCTAssertEqual(typed(), " কে", "a new vowel sign should replace the old one")
+        tap("Delete")
+        print("AFTER-DELETE", typed().unicodeScalars.map { String($0.value, radix: 16) })
+        tap("Delete", "কখগ", "Shift")
+        snap("shifted")
+        tap("খ", "া", "ম")  // shift ends after one letter
+        XCTAssertEqual(typed(), " খাম")
+        app.buttons["জ"].firstMatch.press(forDuration: 0.7)
+        XCTAssertEqual(typed(), " খাম০", "long press types the digit only")
+        tap("১২৩")
+        snap("symbols")
+        tap("৫", "৳", "কখগ", "ক", "্য")
+        XCTAssertEqual(typed(), " খাম০৫৳ক্য")
+        for key in ["ব", "র", "ক", "ত", "ন", "ব", "র", "ক", "ত", "ন"] { tap(key) }
+        XCTAssertEqual(typed(), " খাম০৫৳ক্যবরকতনবরকতন", "no lost or doubled taps")
+        tap("Voice", "English")
+        snap("english")
+
+        let texts = app.descendants(matching: .any)["Dictated texts"].firstMatch
+        for _ in 0..<4 where !(texts.exists && texts.isHittable) { draft.swipeUp() }
+        XCTAssertEqual(texts.value as? String, "1")
+        XCTAssertEqual(app.descendants(matching: .any)["Voice recordings"].firstMatch.value as? String, "0")
+        snap("stored")
+        app.buttons["Clear stored data"].tap()
+        XCTAssertEqual(texts.value as? String, "0")
+        let about = app.buttons["About, privacy and credits"].firstMatch
+        for _ in 0..<4 where !(about.exists && about.isHittable) { app.swipeUp() }
+        about.tap()
+        XCTAssertTrue(app.staticTexts["Credits"].waitForExistence(timeout: 3))
+        sleep(1)
+        snap("about")
+        XCTAssertTrue(app.descendants(matching: .any)["apps@tareq.co"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["Terms of Use"].firstMatch.exists)
+        let license = app.buttons["Apache License 2.0 (tinyasr)"].firstMatch
+        for _ in 0..<3 where !(license.exists && license.isHittable) { app.swipeUp() }
+        license.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Apache License'")).firstMatch.waitForExistence(timeout: 3))
     }
 
     private func enableKeyboard() {
-        app.buttons["Open Settings"].tap()
+        settings.terminate()  // it may still show an old page
+        let setup = app.buttons["Open Settings"].firstMatch
+        for _ in 0..<3 where !(setup.exists && setup.isHittable) { app.swipeUp() }
+        setup.tap()
         let keyboards = settings.descendants(matching: .any).matching(NSPredicate(format: "label == 'Keyboards'")).firstMatch
         if !keyboards.waitForExistence(timeout: 4) {
             print("NOTE settings did not open on TinyVoice; retrying")

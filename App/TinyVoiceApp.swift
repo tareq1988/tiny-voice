@@ -24,6 +24,17 @@ struct ContentView: View {
         NavigationStack {
             Form {
                 Section {
+                    HStack(spacing: 14) {
+                        Logo(size: 60)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("TinyVoice").font(.title.bold()).accessibilityAddTraits(.isHeader)
+                            Text("Type by voice, offline").foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                Section {
                     if isOn {
                         Label(service.openedFromKeyboard ? "Ready. Swipe back to your app and tap the mic."
                                                          : "Ready. Use the TinyVoice keyboard in any app.",
@@ -46,8 +57,14 @@ struct ContentView: View {
                     Text("2. Turn on TinyVoice, then Allow Full Access. The keyboard needs it to receive text from this app.")
                     Button("Open Settings") { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
                 }
+                StorageSection()
+                Section {
+                    NavigationLink("About, privacy and credits") { AboutView() }
+                }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("TinyVoice")
+            .toolbar(.hidden, for: .navigationBar)  // the logo row is the title
         }
     }
 }

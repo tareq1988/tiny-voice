@@ -86,6 +86,13 @@ final class DictationService: ObservableObject {
         publish()
     }
 
+    /// Removes the last dictated text, which is kept to hand it to the keyboard.
+    func clearText() {
+        guard state.phase == .ready || state.phase == .off else { return }
+        state.committed = ""
+        publish()
+    }
+
     private func handleCommand() {
         guard let command = Bridge.readCommand(), command.id != lastCommand else { return }
         lastCommand = command.id
