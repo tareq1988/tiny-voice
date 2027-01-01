@@ -29,3 +29,9 @@ To use other bundle IDs, change them in `project.yml` and `Shared/Bridge.swift`.
 - `Vendor/tinyasr`: source at commit c2e03f2 (Apache-2.0).
 - `Models`: `bn`, `en-ru-uk` and `silero_vad` from
   [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR), uncompressed.
+
+## License
+
+TinyVoice is licensed under the [Apache License 2.0](LICENSE). The third-party files
+above keep their own licenses: tinyasr and its models are Apache-2.0, and Silero VAD is
+[MIT](App/Licenses/silero-mit.txt).
