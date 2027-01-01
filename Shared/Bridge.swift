@@ -49,6 +49,9 @@ enum Bridge {
     static func markKeyboardRun() { if !keyboardHasRun { save(true, "keyboard.json", nil) } }
     static var keyboardHasRun: Bool { load("keyboard.json") ?? false || readCommand() != nil }
 
+    /// Opens the main page of the app, without turning on the microphone.
+    static let settingsURL = URL(string: "\(urlScheme)://settings")!
+
     static func sessionURL(_ language: Language) -> URL {
         URL(string: "\(urlScheme)://session?lang=\(language.rawValue)")!
     }

@@ -51,7 +51,7 @@ To test:
 3. Tap the microphone. TinyVoice opens, asks for microphone access and starts a listening session.
 4. Return to Notes, tap the microphone, speak, and tap stop. The text is inserted.
 
-Why the keyboard opens TinyVoice: keyboard extensions have no microphone access, so recording has to start in the containing app. The keyboard opens only its own containing app, only when the user taps the microphone, and only when no session is running.
+Why the keyboard opens TinyVoice: keyboard extensions have no microphone access, so recording has to start in the containing app. The keyboard opens only its own containing app, and only when the user taps the microphone while no session is running, or taps the settings button.
 
 Why the app uses background audio: during a session it records while the user is in another app. The system microphone indicator is visible, audio is discarded unless the user is dictating, and the session ends after a time without use that the user can choose (10 minutes by default, 4 hours at most) or when the user stops it.
 

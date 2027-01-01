@@ -12,6 +12,9 @@ final class DictationService: ObservableObject {
     /// The keyboard in another app opened this one, and the user should go back there.
     @Published private(set) var showsWayBack = false
 
+    /// Goes up when the keyboard asks for the main page.
+    @Published private(set) var homeRequests = 0
+
     private let worker = TranscriptionWorker()
     private var capture: AudioCapture?
     private var timer: Timer?
@@ -54,6 +57,11 @@ final class DictationService: ObservableObject {
 
     func open(_ url: URL) {
         guard url.scheme == Bridge.urlScheme else { return }
+        if url == Bridge.settingsURL {
+            hideWayBack()
+            homeRequests += 1
+            return
+        }
         let code = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "lang" }?.value
         // Already active: the tap came from the text field in this app.
         showsWayBack = UIApplication.shared.applicationState != .active

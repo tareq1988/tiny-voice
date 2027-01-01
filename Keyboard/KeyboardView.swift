@@ -16,10 +16,20 @@ struct KeyboardView: View {
     }
 
     @ViewBuilder private var voice: some View {
-        Picker("Language", selection: $model.language) {
-            ForEach(Language.allCases) { Text($0.title).tag($0) }
+        HStack(spacing: 4) {
+            Link(destination: Bridge.settingsURL) {
+                Image(systemName: "gearshape")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 44, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("TinyVoice settings")
+            Picker("Language", selection: $model.language) {
+                ForEach(Language.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
         }
-        .pickerStyle(.segmented)
         .disabled(isBusy)
 
         Text(message)
