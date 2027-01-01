@@ -3,10 +3,10 @@ import Foundation
 /// How the keyboard and the app talk: small JSON files in the shared App Group
 /// folder, plus system-wide (Darwin) notifications that say "look again".
 enum Bridge {
-    static let appGroup = "group.dev.tinyvoice.keyboard"
-    static let urlScheme = "tinyvoice"
-    static let stateChanged = "dev.tinyvoice.keyboard.state"
-    static let commandSent = "dev.tinyvoice.keyboard.command"
+    static let appGroup = "group.co.tareq.tinyvoice"
+    static let urlScheme = "co.tareq.tinyvoice"
+    static let stateChanged = "co.tareq.tinyvoice.state"
+    static let commandSent = "co.tareq.tinyvoice.command"
 
     enum Phase: String, Codable { case off, ready, listening, finishing }
 

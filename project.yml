@@ -1,6 +1,6 @@
 name: TinyVoice
 options:
-  bundleIdPrefix: dev.tinyvoice
+  bundleIdPrefix: co.tareq
   deploymentTarget: { iOS: "17.0" }
 settings:
   base:
@@ -19,7 +19,7 @@ targets:
     dependencies: [{ target: TinyVoiceKeyboard }]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.tinyvoice.keyboard
+        PRODUCT_BUNDLE_IDENTIFIER: co.tareq.tinyvoice
         SWIFT_OBJC_BRIDGING_HEADER: App/Bridging-Header.h
         OTHER_LDFLAGS: "-ltinyasr"
         "LIBRARY_SEARCH_PATHS[sdk=iphoneos*]": $(SRCROOT)/Vendor/tinyasr/target/aarch64-apple-ios/release
@@ -33,16 +33,16 @@ targets:
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
         NSMicrophoneUsageDescription: TinyVoice turns your speech into text on this iPhone. Audio never leaves it.
-        CFBundleURLTypes: [{ CFBundleURLName: dev.tinyvoice.keyboard, CFBundleURLSchemes: [tinyvoice] }]
+        CFBundleURLTypes: [{ CFBundleURLName: co.tareq.tinyvoice, CFBundleURLSchemes: [co.tareq.tinyvoice] }]
     entitlements:
       path: App/TinyVoice.entitlements
-      properties: { com.apple.security.application-groups: [group.dev.tinyvoice.keyboard] }
+      properties: { com.apple.security.application-groups: [group.co.tareq.tinyvoice] }
   TinyVoiceKeyboard:
     type: app-extension
     platform: iOS
     sources: [Keyboard, Shared]
     settings:
-      base: { PRODUCT_BUNDLE_IDENTIFIER: dev.tinyvoice.keyboard.extension }
+      base: { PRODUCT_BUNDLE_IDENTIFIER: co.tareq.tinyvoice.keyboard }
     info:
       path: Keyboard/Info.plist
       properties:
@@ -55,14 +55,14 @@ targets:
           NSExtensionAttributes: { IsASCIICapable: false, PrefersRightToLeft: false, PrimaryLanguage: bn, RequestsOpenAccess: true }
     entitlements:
       path: Keyboard/Keyboard.entitlements
-      properties: { com.apple.security.application-groups: [group.dev.tinyvoice.keyboard] }
+      properties: { com.apple.security.application-groups: [group.co.tareq.tinyvoice] }
   TinyVoiceUITests:
     type: bundle.ui-testing
     platform: iOS
     sources: [UITests]
     dependencies: [{ target: TinyVoice }]
     settings:
-      base: { PRODUCT_BUNDLE_IDENTIFIER: dev.tinyvoice.keyboard.uitests, GENERATE_INFOPLIST_FILE: YES }
+      base: { PRODUCT_BUNDLE_IDENTIFIER: co.tareq.tinyvoice.uitests, GENERATE_INFOPLIST_FILE: YES }
 schemes:
   TinyVoice:
     build: { targets: { TinyVoice: all } }

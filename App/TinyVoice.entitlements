@@ -4,7 +4,7 @@
 <dict>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.dev.tinyvoice.keyboard</string>
+		<string>group.co.tareq.tinyvoice</string>
 	</array>
 </dict>
 </plist>
