@@ -29,6 +29,11 @@ final class KeyboardViewController: UIInputViewController {
         model.appear()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        model.findGlobe()
+    }
+
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
         model.updateShift()
@@ -45,7 +50,7 @@ final class KeyboardModel: ObservableObject {
     @Published private(set) var state = Bridge.State()
     @Published private(set) var isAlive = false
     @Published private(set) var hasFullAccess = false
-    @Published private(set) var showsGlobe = true
+    @Published private(set) var showsGlobe = KeyboardModel.globe ?? true
     @Published var showsLetters = false
     @Published var layer = Layer.base
 
@@ -68,10 +73,26 @@ final class KeyboardModel: ObservableObject {
     var isListening: Bool { isAlive && state.phase == .listening && state.utterance == insertion?.utterance }
     var isFinishing: Bool { isAlive && state.phase == .finishing }
 
+    /// Whether this keyboard must offer its own globe key, nil until known.
+    ///
+    /// iOS 27.3 can crash in `needsInputModeSwitchKey` when the keyboard appears again: it
+    /// follows a pointer to a freed object. So never ask on iPhones without a Home button,
+    /// where iOS shows the globe itself, and ask only once on others.
+    private static var globe: Bool? = {
+        let hasHomeButton = UIScreen.main.nativeBounds.height == 1334  // iPhone SE, the last such model on iOS 17
+        // An iPad also runs iPhone apps, and says "iPad" here.
+        return UIDevice.current.model.hasPrefix("iPhone") && !hasHomeButton ? false : nil
+    }()
+
+    func findGlobe() {
+        guard Self.globe == nil, let controller else { return }
+        Self.globe = controller.needsInputModeSwitchKey
+        showsGlobe = Self.globe ?? true
+    }
+
     func appear() {
         hasFullAccess = controller?.hasFullAccess ?? false
         if hasFullAccess { Bridge.markKeyboardRun() }
-        showsGlobe = controller?.needsInputModeSwitchKey ?? true
         observer = DarwinObserver(Bridge.stateChanged) { [weak self] in self?.refresh() }
         // Also poll: this notices when the app was killed.
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.refresh() }

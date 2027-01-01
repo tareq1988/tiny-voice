@@ -210,6 +210,27 @@ final class KeyboardTests: XCTestCase {
         XCTAssertTrue(isOn(false))
     }
 
+    /// Runs after testDictation, which turns the keyboard on. The keyboard used to crash
+    /// when it appeared again; iOS then shows its own keyboard instead.
+    func testKeyboardAppearsAgain() throws {
+        continueAfterFailure = false
+        app.launch()
+        openPage("Try the keyboard")
+        let draft = app.descendants(matching: .any)["draft"].firstMatch
+        let cog = app.descendants(matching: .any)["TinyVoice settings"].firstMatch
+        for _ in 0..<4 where !cog.waitForExistence(timeout: 2) { app.buttons["Next keyboard"].firstMatch.tap() }
+        for round in 1...12 {
+            if round % 3 == 0 {
+                XCUIDevice.shared.press(.home)
+                app.activate()
+            } else {  // a new page with a new text field
+                openPage("Try the keyboard")
+            }
+            if !cog.waitForExistence(timeout: 3) { draft.tap() }
+            XCTAssertTrue(cog.waitForExistence(timeout: 3), "round \(round)")
+        }
+    }
+
     /// Runs after testDictation, which turns the keyboard on.
     func testReplacement() throws {
         continueAfterFailure = false
