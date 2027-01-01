@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Name | TinyVoice |
+| Name | TinyVoice: Bangla Keyboard |
 | Subtitle | Bangla & English voice typing |
 | Bundle ID | co.tareq.tinyvoice |
 | Category | Utilities |
 | Age rating | 4+ |
-| Support URL | https://tareq.co/apps/ |
+| Support URL | https://tareq.co/apps/tinyvoice/ |
 | Privacy policy URL | https://tareq.co/apps/privacy/ |
 | App Privacy answer | Data Not Collected |
 | Keywords | bengali,keyboard,dictation,speech,text,offline,বাংলা,কিবোর্ড |
