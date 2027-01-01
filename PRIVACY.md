@@ -13,6 +13,7 @@ TinyVoice does not collect any data.
   until your next dictation or until the microphone turns off. You can clear it in the app.
   The app also counts how many words you dictate in each language. Only the totals are
   kept, on your iPhone, and you can reset them.
+  Text replacements you add are kept on your iPhone until you delete them.
   What you type with the keys goes only to the app you are typing in.
 - **Full Access:** iOS requires it for the keyboard to exchange commands and text with
   the TinyVoice app. It is not used for anything else.

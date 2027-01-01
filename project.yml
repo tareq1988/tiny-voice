@@ -62,7 +62,7 @@ targets:
   TinyVoiceUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [UITests]
+    sources: [UITests, App/Replacement.swift]
     dependencies: [{ target: TinyVoice }]
     settings:
       base: { PRODUCT_BUNDLE_IDENTIFIER: co.tareq.tinyvoice.uitests, GENERATE_INFOPLIST_FILE: YES }

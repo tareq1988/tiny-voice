@@ -18,6 +18,7 @@ final class DictationService: ObservableObject {
     private var lastUse = Date()
     /// Language of the dictation whose words are not counted yet.
     private var uncounted: Language?
+    private var replacer = Replacer([])
     private var lastCommand: UUID?
     private var commandObserver: DarwinObserver?
     private var systemObservers: [NSObjectProtocol] = []
@@ -128,6 +129,7 @@ final class DictationService: ObservableObject {
     private func begin(_ utterance: UUID, _ language: Language) {
         countWords()
         uncounted = language
+        replacer = Replacer(Replacement.load())
         capture?.isListening = true
         state = Bridge.State(phase: .listening, utterance: utterance)
         publish()
@@ -136,7 +138,7 @@ final class DictationService: ObservableObject {
                 guard let self, self.state.utterance == utterance else { return }
                 switch result {
                 case .success(let text):
-                    self.state.committed += text
+                    self.state.committed += self.replacer.apply(to: text)
                 case .failure(let error):
                     self.capture?.isListening = false
                     self.countWords()
@@ -156,7 +158,7 @@ final class DictationService: ObservableObject {
             DispatchQueue.main.async {
                 guard self.state.utterance == utterance, self.state.phase == .finishing else { return }
                 self.capture?.isListening = false
-                self.state.committed += text
+                self.state.committed += self.replacer.apply(to: text)
                 self.countWords()
                 self.state.phase = .ready
                 self.publish()

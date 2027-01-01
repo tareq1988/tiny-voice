@@ -196,6 +196,65 @@ final class KeyboardTests: XCTestCase {
         XCTAssertTrue(isOn(false))
     }
 
+    /// Runs after testDictation, which turns the keyboard on.
+    func testReplacement() throws {
+        continueAfterFailure = false
+        app.launchEnvironment["TINYVOICE_TEST_WAV"] = ProcessInfo.processInfo.environment["TINYVOICE_TEST_WAV"]
+        app.launch()
+        toggleMicrophone()
+        XCTAssertTrue(isOn(true))
+        openPage("Text replacements")
+        let rows = app.buttons.matching(NSPredicate(format: "label CONTAINS 'replaced with'"))
+        func deleteAll() {
+            while rows.firstMatch.waitForExistence(timeout: 1) {
+                rows.firstMatch.swipeLeft()
+                app.buttons["Delete"].firstMatch.tap()
+                sleep(1)
+            }
+        }
+        deleteAll()
+        func add(_ find: String, _ replace: String) {
+            app.buttons["Add replacement"].tap()
+            XCTAssertFalse(app.buttons["Save"].isEnabled)
+            app.textFields["find"].tap()
+            app.textFields["find"].typeText(find)
+            app.textFields["replace"].tap()
+            app.textFields["replace"].typeText(replace)
+            snap("editor")
+            app.buttons["Save"].tap()
+            XCTAssertTrue(app.buttons["Add replacement"].waitForExistence(timeout: 3))
+        }
+        add("হ্যাজেল্ট", "ভুল")
+        add("হ্যাজেল্ট।", "হেজেলনাট")  // the same words: updates the first
+        add("কাপ ভরা", "কাপভর্তি")
+        snap("replacements")
+        XCTAssertEqual(rows.count, 2)
+
+        openPage("Try the keyboard")
+        let draft = app.descendants(matching: .any)["draft"].firstMatch
+        draft.tap()
+        let start = app.buttons["Start dictation"].firstMatch
+        for _ in 0..<4 where !start.waitForExistence(timeout: 2) { app.buttons["Next keyboard"].firstMatch.tap() }
+        app.buttons["বাংলা"].firstMatch.tap()
+        start.tap()
+        XCTAssertTrue(app.buttons["Stop dictation"].waitForExistence(timeout: 5))
+        app.buttons["Stop dictation"].tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 15))
+        sleep(1)
+        let text = draft.value as? String ?? ""
+        print("TYPED", text)
+        XCTAssertTrue(text.contains("বাদাম হেজেলনাট এবং"), text)
+        XCTAssertTrue(text.contains("একটি কাপভর্তি কফির"), text)
+        XCTAssertFalse(text.contains("হ্যাজেল্ট"), text)
+
+        app.terminate()
+        app.launch()
+        openPage("Text replacements")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 3), "not kept after a restart")
+        deleteAll()
+        XCTAssertEqual(rows.count, 0)
+    }
+
     func testIdleTimeTurnsOffMicrophone() throws {
         app.launchEnvironment["TINYVOICE_TEST_WAV"] = ProcessInfo.processInfo.environment["TINYVOICE_TEST_WAV"]
         app.launchArguments = ["-idleMinutes", "0"]
