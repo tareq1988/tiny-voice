@@ -14,6 +14,16 @@ final class Recognizer {
 
     private static let leadingSilence = [Float](repeating: 0, count: 6400)  // 0.4 s
 
+    /// Hints: said every day by people who type Bangla, but the English model often hears nothing.
+    private static let greetings = """
+        Assalamu alaikum
+        Wa alaikum assalam
+        Inshallah
+        Mashallah
+        Alhamdulillah
+        Subhanallah
+        """
+
     private let modelDirectory: URL
     private var models: OpaquePointer?
     private var loaded: Language?
@@ -62,6 +72,7 @@ final class Recognizer {
             throw RecognizerError(message: String(cString: err))
         }
         recording = r
+        if language == .english { tinyasr_file_set_context(r, Self.greetings, nil, nil, 0) }
         booster = LevelBooster()
         // The English model loses a word that begins right at the start, as people do after tapping the mic.
         tinyasr_file_push(recording, Self.leadingSilence, Self.leadingSilence.count)
