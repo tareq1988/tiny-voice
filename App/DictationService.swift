@@ -16,6 +16,8 @@ final class DictationService: ObservableObject {
     private var capture: AudioCapture?
     private var timer: Timer?
     private var lastUse = Date()
+    /// Language of the dictation whose words are not counted yet.
+    private var uncounted: Language?
     private var lastCommand: UUID?
     private var commandObserver: DarwinObserver?
     private var systemObservers: [NSObjectProtocol] = []
@@ -94,6 +96,7 @@ final class DictationService: ObservableObject {
 
     func endSession(error: String? = nil) {
         guard state.phase != .off else { return }
+        countWords()
         timer?.invalidate()
         timer = nil
         capture?.stop()
@@ -123,6 +126,8 @@ final class DictationService: ObservableObject {
     }
 
     private func begin(_ utterance: UUID, _ language: Language) {
+        countWords()
+        uncounted = language
         capture?.isListening = true
         state = Bridge.State(phase: .listening, utterance: utterance)
         publish()
@@ -134,6 +139,7 @@ final class DictationService: ObservableObject {
                     self.state.committed += text
                 case .failure(let error):
                     self.capture?.isListening = false
+                    self.countWords()
                     self.state.phase = .ready
                     self.state.error = error.localizedDescription
                 }
@@ -151,10 +157,18 @@ final class DictationService: ObservableObject {
                 guard self.state.utterance == utterance, self.state.phase == .finishing else { return }
                 self.capture?.isListening = false
                 self.state.committed += text
+                self.countWords()
                 self.state.phase = .ready
                 self.publish()
             }
         }
+    }
+
+    /// Once per dictation, when it ends for any reason.
+    private func countWords() {
+        guard let language = uncounted else { return }
+        uncounted = nil
+        WordCount.add(state.committed, language)
     }
 
     private func tick() {

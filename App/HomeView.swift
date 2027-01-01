@@ -2,6 +2,8 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(WordCount.key(.bangla)) private var banglaWords = 0
+    @AppStorage(WordCount.key(.english)) private var englishWords = 0
     @State private var isSetUp = Bridge.keyboardHasRun
 
     var body: some View {
@@ -19,6 +21,11 @@ struct HomeView: View {
                     }
                 }
                 MicrophoneSection()
+                Section("Dictation") {
+                    NavigationLink { WordCountView() } label: {
+                        row("Words dictated", "number", (banglaWords + englishWords).formatted())
+                    }
+                }
                 Section("Keyboard and app") {
                     NavigationLink { TryView() } label: { row("Try the keyboard", "keyboard") }
                     NavigationLink { SetupView() } label: { row("Keyboard setup", "gearshape") }

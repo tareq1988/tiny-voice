@@ -38,6 +38,9 @@ final class KeyboardTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["TinyVoice"].waitForExistence(timeout: 5))
         snap("home")
+        openPage("Words dictated")
+        let reset = app.buttons["Reset word counts"].firstMatch
+        if reset.isEnabled { reset.tap() }
         openPage("Keyboard setup")
         snap("setup")
         enableKeyboard()
@@ -131,6 +134,14 @@ final class KeyboardTests: XCTestCase {
         goHome()
         snap("home-after")
         XCTAssertFalse(app.staticTexts["Set up the keyboard"].exists, "setup is done")
+        openPage("Words dictated")
+        let count = app.descendants(matching: .any)["বাংলা words"].firstMatch
+        let spoken = text.split(separator: " ").count
+        XCTAssertEqual(count.value as? String, "\(spoken)", "typed words must not count")
+        snap("words")
+        reset.tap()
+        XCTAssertEqual(count.value as? String, "0")
+
         openPage("Privacy and stored data")
         let texts = app.descendants(matching: .any)["Dictated texts"].firstMatch
         let clear = app.buttons["Clear stored data"].firstMatch

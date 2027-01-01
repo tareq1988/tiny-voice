@@ -78,6 +78,7 @@ struct PrivacyView: View {
             }
             Section("Your text") {
                 Text("The last dictated text is kept on this iPhone to hand it to the keyboard, until your next dictation or until the microphone turns off. You can clear it above.")
+                Text("The app counts how many words you dictate in each language. Only the totals are kept, on this iPhone, and you can reset them.")
                 Text("What you type with the keys goes only to the app you are typing in.")
             }
             Section("Full Access") {
