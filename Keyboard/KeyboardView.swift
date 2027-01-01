@@ -3,35 +3,120 @@ import SwiftUI
 struct KeyboardView: View {
     @ObservedObject var model: KeyboardModel
 
+    static let height: CGFloat = 264
+
+    private var isBusy: Bool { model.isListening || model.isFinishing }
+
     var body: some View {
-        VStack(spacing: 10) {
-            Picker("Language", selection: $model.language) {
-                ForEach(Language.allCases) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .disabled(model.isListening || model.isFinishing)
+        VStack(spacing: 8) {
+            if model.showsLetters { letters } else { voice; bottomRow }
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 8)
+    }
 
-            Text(message)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 42)
-                .accessibilityIdentifier("status")
+    @ViewBuilder private var voice: some View {
+        Picker("Language", selection: $model.language) {
+            ForEach(Language.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .disabled(isBusy)
 
-            mic.frame(height: 68)
+        Text(message)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityIdentifier("status")
 
-            HStack(spacing: 6) {
-                if model.showsGlobe { key("Next keyboard", icon: "globe") { model.nextKeyboard() } }
-                key(model.language == .bangla ? "।" : ".") { model.punctuate(model.language == .bangla ? "।" : ".") }
-                key(",") { model.punctuate(",") }
-                key("Space", width: .infinity) { model.type(" ") }
-                key("?") { model.punctuate("?") }
-                key("Delete", icon: "delete.left") { model.delete() }.buttonRepeatBehavior(.enabled)
-                key("Return", icon: "return") { model.type("\n") }
+        HStack(spacing: 10) {
+            sideKeys(model.language == .bangla ? BanglaKeys.left : [["'", "\"", "@"], ["(", ")", "/"]])
+            mic
+            sideKeys(model.language == .bangla ? BanglaKeys.right : [["!", ":", ";"], ["-", "&"]], endsWithDelete: true)
+        }
+    }
+
+    private func sideKeys(_ rows: [[String]], endsWithDelete: Bool = false) -> some View {
+        VStack(spacing: 6) {
+            ForEach(rows, id: \.self) { row in
+                HStack(spacing: 5) {
+                    ForEach(row, id: \.self) { characterKey($0, height: 44) }
+                    if endsWithDelete, row == rows.last {
+                        key("Delete", icon: "delete.left", width: .infinity, minWidth: 0) { model.delete() }
+                            .buttonRepeatBehavior(.enabled)
+                    }
+                }
             }
         }
-        .padding(8)
+    }
+
+    private var letters: some View {
+        let rows = switch model.layer {
+        case .base: BanglaKeys.base
+        case .shifted: BanglaKeys.shifted
+        case .symbols: BanglaKeys.symbols
+        }
+        return VStack(spacing: 9) {
+            HStack(spacing: 5) {
+                ForEach(Array(rows[0].enumerated()), id: \.element) { column, text in
+                    letterKey(text, digit: model.layer != .symbols && column < 10 ? BanglaKeys.digits[column] : nil)
+                }
+            }
+            HStack(spacing: 5) { ForEach(rows[1], id: \.self) { letterKey($0) } }
+            HStack(spacing: 5) {
+                if model.layer != .symbols {
+                    key("Shift", icon: model.layer == .shifted ? "shift.fill" : "shift", height: Self.letterHeight) {
+                        model.layer = model.layer == .shifted ? .base : .shifted
+                    }
+                }
+                ForEach(rows[2], id: \.self) { letterKey($0) }
+                key("Delete", icon: "delete.left", minWidth: 58, height: Self.letterHeight) { model.delete() }.buttonRepeatBehavior(.enabled)
+            }
+            HStack(spacing: 5) {
+                key(model.layer == .symbols ? "কখগ" : "১২৩", height: Self.letterHeight) {
+                    model.layer = model.layer == .symbols ? .base : .symbols
+                }
+                if model.showsGlobe { key("Next keyboard", icon: "globe", height: Self.letterHeight) { model.nextKeyboard() } }
+                key("Voice", icon: "mic.fill", height: Self.letterHeight) { model.showsLetters = false; model.layer = .base }
+                key(",", height: Self.letterHeight) { model.punctuate(",") }
+                key("Space", face: "স্পেস", width: .infinity, height: Self.letterHeight) { model.type(" ") }
+                key("।", height: Self.letterHeight) { model.punctuate("।") }
+                key("?", height: Self.letterHeight) { model.punctuate("?") }
+                key("Return", icon: "return", height: Self.letterHeight) { model.type("\n") }
+            }
+        }
+    }
+
+    private static let letterHeight: CGFloat = 54
+
+    private func letterKey(_ text: String, digit: String? = nil) -> some View {
+        LetterKey(text: text, digit: digit, height: Self.letterHeight) {
+            if $0 == "!" { model.punctuate("!") } else { model.typeBangla($0) }
+        }
+    }
+
+    private func characterKey(_ text: String, height: CGFloat) -> some View {
+        key(text, width: .infinity, minWidth: 0, height: height) {
+            if text == "!" { model.punctuate("!") }
+            else if model.language == .bangla { model.typeBangla(text) }
+            else { model.type(text) }
+        }
+        .font(.title3)
+    }
+
+    private var bottomRow: some View {
+        HStack(spacing: 5) {
+            if model.showsGlobe { key("Next keyboard", icon: "globe") { model.nextKeyboard() } }
+            if model.language == .bangla {
+                key("কখগ") { model.showsLetters = true }.disabled(isBusy)
+            }
+            key("Space", width: .infinity) { model.type(" ") }
+            key(model.language == .bangla ? "।" : ".") { model.punctuate(model.language == .bangla ? "।" : ".") }
+            key(",") { model.punctuate(",") }
+            key("?") { model.punctuate("?") }
+            key("Return", icon: "return") { model.type("\n") }
+        }
     }
 
     private var message: String {
@@ -63,13 +148,45 @@ struct KeyboardView: View {
             .background(model.isListening ? Color.red : Color.accentColor, in: Circle())
     }
 
-    private func key(_ title: String, icon: String? = nil, width: CGFloat? = nil, action: @escaping () -> Void) -> some View {
+    private func key(_ title: String, icon: String? = nil, face: String? = nil, width: CGFloat? = nil, minWidth: CGFloat = 42,
+                     height: CGFloat = 44, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Group { if let icon { Image(systemName: icon) } else { Text(title) } }
-                .frame(minWidth: 42, maxWidth: width, minHeight: 44)
+            Group { if let icon { Image(systemName: icon) } else { Text(face ?? title) } }
+                .lineLimit(1)
+                .frame(minWidth: minWidth, maxWidth: width, minHeight: height, maxHeight: height)
                 .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 7))
         }
         .foregroundStyle(.primary)
         .accessibilityLabel(title)
+    }
+}
+
+/// A letter with an optional digit on long press.
+private struct LetterKey: View {
+    let text: String
+    let digit: String?
+    let height: CGFloat
+    let type: (String) -> Void
+    @GestureState private var isPressed = false
+
+    var body: some View {
+        Text(text)
+            .font(.title2)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
+            .background(Color(isPressed ? .systemGray3 : .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 7))
+            .overlay(alignment: .topTrailing) {
+                if let digit { Text(digit).font(.caption2).foregroundStyle(.secondary).padding(.trailing, 4).padding(.top, 1) }
+            }
+            .contentShape(Rectangle())
+            .gesture(LongPressGesture(minimumDuration: digit == nil ? .infinity : 0.35)
+                .onEnded { _ in if let digit { type(digit) } }
+                .exclusively(before: TapGesture().onEnded { type(text) }))
+            .simultaneousGesture(DragGesture(minimumDistance: 0).updating($isPressed) { _, pressed, _ in pressed = true })
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(text)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { type(text) }
     }
 }

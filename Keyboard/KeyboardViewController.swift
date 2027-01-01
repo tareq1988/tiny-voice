@@ -13,7 +13,7 @@ final class KeyboardViewController: UIInputViewController {
         addChild(host)
         view.addSubview(host.view)
         host.didMove(toParent: self)
-        let height = view.heightAnchor.constraint(equalToConstant: 250)
+        let height = view.heightAnchor.constraint(equalToConstant: KeyboardView.height)
         height.priority = .init(999)
         NSLayoutConstraint.activate([
             host.view.topAnchor.constraint(equalTo: view.topAnchor),
@@ -41,6 +41,11 @@ final class KeyboardModel: ObservableObject {
     @Published private(set) var isAlive = false
     @Published private(set) var hasFullAccess = false
     @Published private(set) var showsGlobe = true
+    @Published var showsLetters = false
+    @Published var layer = Layer.base
+
+    enum Layer { case base, shifted, symbols }
+
     @Published var language: Language {
         didSet { UserDefaults.standard.set(language.rawValue, forKey: "language") }
     }
@@ -97,6 +102,16 @@ final class KeyboardModel: ObservableObject {
     }
 
     func type(_ text: String) { controller?.textDocumentProxy.insertText(text) }
+    func typeBangla(_ key: String) {
+        if layer == .shifted { layer = .base }  // shift lasts for one key
+        guard let proxy = controller?.textDocumentProxy else { return }
+        let before = proxy.documentContextBeforeInput
+        guard let before, let base = BanglaKeys.baseToResign(typing: key, before: before) else { return proxy.insertText(key) }
+        proxy.deleteBackward()
+        // Apps differ: one delete removes either just the sign or the whole character.
+        let signOnly = proxy.documentContextBeforeInput?.unicodeScalars.count == before.unicodeScalars.count - 1
+        proxy.insertText(signOnly ? key : base + key)
+    }
     func punctuate(_ mark: Character) {
         guard let proxy = controller?.textDocumentProxy else { return }
         for _ in 0..<Punctuation.deletions(for: mark, before: proxy.documentContextBeforeInput) { proxy.deleteBackward() }
