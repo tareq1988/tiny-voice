@@ -1,11 +1,20 @@
 import AVFoundation
+import os
 
 /// Microphone to 16 kHz mono float samples. `onSamples` runs on the audio thread.
 final class AudioCapture {
     private var engine = AVAudioEngine()
-    private let onSamples: ([Float]) -> Void
+    private let onSamples: ([Float], TimeInterval) -> Void
+    private let listening = OSAllocatedUnfairLock(initialState: false)
 
-    init(onSamples: @escaping ([Float]) -> Void) { self.onSamples = onSamples }
+    /// While false, microphone audio is dropped untouched.
+    var isListening: Bool {
+        get { listening.withLock { $0 } }
+        set { listening.withLock { $0 = newValue } }
+    }
+
+    /// Samples, and the host time in seconds at which the last one was heard.
+    init(onSamples: @escaping ([Float], TimeInterval) -> Void) { self.onSamples = onSamples }
 
     func start() throws {
         let session = AVAudioSession.sharedInstance()
@@ -28,8 +37,10 @@ final class AudioCapture {
         let target = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16000, channels: 1, interleaved: false)!
         var converter: AVAudioConverter?
         let onSamples = onSamples
+        let listening = listening
         // Format nil: always the hardware's current one.
-        input.installTap(onBus: 0, bufferSize: 4800, format: nil) { buffer, _ in
+        input.installTap(onBus: 0, bufferSize: 4800, format: nil) { buffer, when in
+            guard listening.withLock({ $0 }) else { return }
             if converter?.inputFormat != buffer.format { converter = AVAudioConverter(from: buffer.format, to: target) }
             let capacity = AVAudioFrameCount(Double(buffer.frameLength) * 16000 / buffer.format.sampleRate) + 32
             guard let converter, let out = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { return }
@@ -40,7 +51,9 @@ final class AudioCapture {
                 return used ? nil : buffer
             }
             guard out.frameLength > 0, let data = out.floatChannelData else { return }
-            onSamples(Array(UnsafeBufferPointer(start: data[0], count: Int(out.frameLength))))
+            let start = AVAudioTime.seconds(forHostTime: when.hostTime)
+            onSamples(Array(UnsafeBufferPointer(start: data[0], count: Int(out.frameLength))),
+                      start + Double(buffer.frameLength) / buffer.format.sampleRate)
         }
         engine.prepare()
         try engine.start()

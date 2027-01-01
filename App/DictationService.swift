@@ -9,7 +9,7 @@ final class DictationService: ObservableObject {
     @Published private(set) var state = Bridge.State()
     @Published private(set) var openedFromKeyboard = false
 
-    private let worker = Worker()
+    private let worker = TranscriptionWorker()
     private var capture: AudioCapture?
     private var timer: Timer?
     private var lastUse = Date()
@@ -53,9 +53,9 @@ final class DictationService: ObservableObject {
         }
         guard state.phase == .off else { return }
         do {
-            let capture = AudioCapture { [worker] in worker.push($0) }
+            let capture = AudioCapture { [worker] in worker.push($0, end: $1) }
             #if DEBUG
-            let usesMicrophone = Worker.testSamples == nil
+            let usesMicrophone = TranscriptionWorker.testSamples == nil
             #else
             let usesMicrophone = true
             #endif
@@ -65,7 +65,7 @@ final class DictationService: ObservableObject {
             }
             state = Bridge.State(phase: .ready)
             worker.preload(language)
-            timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.tick() }
             }
         } catch {
@@ -98,6 +98,7 @@ final class DictationService: ObservableObject {
     }
 
     private func begin(_ utterance: UUID, _ language: Language) {
+        capture?.isListening = true
         state = Bridge.State(phase: .listening, utterance: utterance)
         publish()
         worker.start(language) { [weak self] result in
@@ -107,6 +108,7 @@ final class DictationService: ObservableObject {
                 case .success(let text):
                     self.state.committed += text
                 case .failure(let error):
+                    self.capture?.isListening = false
                     self.state.phase = .ready
                     self.state.error = error.localizedDescription
                 }
@@ -119,15 +121,13 @@ final class DictationService: ObservableObject {
         guard state.phase == .listening, state.utterance == utterance else { return }
         state.phase = .finishing
         publish()
-        // The microphone delivers audio in blocks: wait for the last one so the final word is not cut.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [self] in
-            worker.finish { text in
-                DispatchQueue.main.async {
-                    guard self.state.utterance == utterance, self.state.phase == .finishing else { return }
-                    self.state.committed += text
-                    self.state.phase = .ready
-                    self.publish()
-                }
+        worker.finish(at: AVAudioTime.seconds(forHostTime: mach_absolute_time())) { text in
+            DispatchQueue.main.async {
+                guard self.state.utterance == utterance, self.state.phase == .finishing else { return }
+                self.capture?.isListening = false
+                self.state.committed += text
+                self.state.phase = .ready
+                self.publish()
             }
         }
     }
@@ -135,7 +135,7 @@ final class DictationService: ObservableObject {
     private func tick() {
         if state.phase == .listening { lastUse = Date() }
         if Date().timeIntervalSince(lastUse) > Self.idleLimit { return endSession() }
-        publish()
+        publish(notify: false)
     }
 
     private func restartEngine(_ engine: Any?) {
@@ -143,65 +143,8 @@ final class DictationService: ObservableObject {
         do { try capture.startEngine() } catch { endSession(error: error.localizedDescription) }
     }
 
-    private func publish() {
+    private func publish(notify: Bool = true) {
         state.heartbeat = Date()
-        Bridge.write(state)
-    }
-}
-
-/// Runs the recognizer on its own queue. Audio is dropped unless the user is dictating.
-private final class Worker: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "recognizer", qos: .userInteractive)
-    private let recognizer = Recognizer(modelDirectory: Bundle.main.resourceURL!)
-    private var onUpdate: ((Result<String, Error>) -> Void)?
-
-    #if DEBUG
-    static let testSamples: [Float]? = {
-        guard let path = ProcessInfo.processInfo.environment["TINYVOICE_TEST_WAV"],
-              let file = try? AVAudioFile(forReading: URL(fileURLWithPath: path)),
-              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
-              (try? file.read(into: buffer)) != nil else { return nil }
-        return Array(UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
-    }()
-    #endif
-
-    func preload(_ language: Language) { queue.async { try? self.recognizer.load(language) } }
-
-    func start(_ language: Language, onUpdate: @escaping (Result<String, Error>) -> Void) {
-        queue.async {
-            do {
-                try self.recognizer.start(language)
-                #if DEBUG
-                if let samples = Self.testSamples {  // UI tests speak a recorded clip instead of the microphone
-                    let text = self.recognizer.push(samples)
-                    if !text.isEmpty { onUpdate(.success(text)) }
-                    return
-                }
-                #endif
-                self.onUpdate = onUpdate
-            } catch { onUpdate(.failure(error)) }
-        }
-    }
-
-    func push(_ samples: [Float]) {
-        queue.async {
-            guard let onUpdate = self.onUpdate else { return }
-            let text = self.recognizer.push(samples)
-            if !text.isEmpty { onUpdate(.success(text)) }
-        }
-    }
-
-    func finish(_ done: @escaping (String) -> Void) {
-        queue.async {
-            self.onUpdate = nil
-            done(self.recognizer.finish())
-        }
-    }
-
-    func cancel() {
-        queue.async {
-            self.onUpdate = nil
-            self.recognizer.cancel()
-        }
+        Bridge.write(state, notify: notify)
     }
 }

@@ -88,8 +88,10 @@ final class KeyboardModel: ObservableObject {
     }
 
     private func refresh() {
-        state = Bridge.readState()
-        isAlive = state.isAlive
+        let latest = Bridge.readState()
+        // Assigning redraws the keyboard even when nothing changed.
+        if !latest.looksLike(state) { state = latest }
+        if latest.isAlive != isAlive { isAlive = latest.isAlive }
         guard let proxy = controller?.textDocumentProxy else { return }
         if let text = insertion?.next(from: state, before: proxy.documentContextBeforeInput) { proxy.insertText(text) }
     }
