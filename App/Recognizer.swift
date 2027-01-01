@@ -16,6 +16,7 @@ final class Recognizer {
     private var models: OpaquePointer?
     private var loaded: Language?
     private var recording: OpaquePointer?
+    private var booster = LevelBooster()
 
     private let threads: Int?
 
@@ -59,11 +60,13 @@ final class Recognizer {
             throw RecognizerError(message: String(cString: err))
         }
         recording = r
+        booster = LevelBooster()
     }
 
     /// 16 kHz mono float samples. Returns the phrases that became final, "" if none.
     func push(_ samples: [Float]) -> String {
         guard let recording else { return "" }
+        let samples = booster.apply(to: samples)
         tinyasr_file_push(recording, samples, samples.count)
         return drain()
     }

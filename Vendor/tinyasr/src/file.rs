@@ -151,7 +151,8 @@ impl<'m> Transcription<'m> {
     /// piece doesn't wait for all of it to be heard.
     fn heard_to(&mut self, to: usize) {
         let to = to.min(self.total_frames());
-        let (vad_on, vad_off) = (self.m.asr.vad_on, self.m.asr.vad_off);
+        // TinyVoice change: 0.5 / 0.35 (the models' default) missed quiet words.
+        let (vad_on, vad_off) = (self.m.asr.vad_on.min(0.25), self.m.asr.vad_off.min(0.15));
         let base_samp = self.base_frame * FR as usize;
         for f in self.base_frame + self.vf.len()..to {
             let end = (f + 1) * FR as usize;

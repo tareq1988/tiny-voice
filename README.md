@@ -26,7 +26,8 @@ To use other bundle IDs, change them in `project.yml` and `Shared/Bridge.swift`.
 
 ## Third-party files
 
-- `Vendor/tinyasr`: source at commit c2e03f2 (Apache-2.0).
+- `Vendor/tinyasr`: source at commit c2e03f2 (Apache-2.0), with one change: `src/file.rs`
+  uses a more sensitive speech detector, so quiet words are not missed.
 - `Models`: `bn`, `en-ru-uk` and `silero_vad` from
   [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR), uncompressed.
 
