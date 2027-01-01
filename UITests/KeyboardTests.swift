@@ -64,6 +64,7 @@ final class KeyboardTests: XCTestCase {
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
         if allow.waitForExistence(timeout: 2) { allow.tap() }  // microphone, on first use
         snap("after-open")
+        XCTAssertFalse(app.buttons["Stay in TinyVoice"].exists, "nothing to go back to: the tap came from this app")
 
         let start = app.buttons["Start dictation"].firstMatch
         if !start.waitForExistence(timeout: 5) { draft.tap() }
@@ -149,6 +150,39 @@ final class KeyboardTests: XCTestCase {
         for _ in 0..<3 where !(license.exists && license.isHittable) { app.swipeUp() }
         license.tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Apache License'")).firstMatch.waitForExistence(timeout: 3))
+    }
+
+    /// Runs after testDictation, which turns the keyboard on.
+    func testOpenedFromAnotherApp() throws {
+        continueAfterFailure = false
+        app.launchEnvironment["TINYVOICE_TEST_WAV"] = ProcessInfo.processInfo.environment["TINYVOICE_TEST_WAV"]
+        app.launch()
+        settings.launch()
+        let search = settings.searchFields.firstMatch
+        for _ in 0..<3 where !search.isHittable { settings.swipeDown() }
+        search.tap()
+        let open = settings.descendants(matching: .any)["Open TinyVoice to start"].firstMatch
+        for _ in 0..<4 where !open.waitForExistence(timeout: 2) { settings.buttons["Next keyboard"].firstMatch.tap() }
+        open.tap()
+        XCTAssertTrue(app.staticTexts["Microphone is ready"].waitForExistence(timeout: 8))
+        for step in 1...6 { snap("way-back-\(step)") }  // moments of the animation
+        let back = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["breadcrumb"].firstMatch
+        if back.waitForExistence(timeout: 3) { back.tap() } else { print("NOTE no breadcrumb"); settings.activate() }
+        let start = settings.buttons["Start dictation"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 8), "session is not running in the other app")
+        snap("back-in-other-app")
+        app.activate()
+        XCTAssertTrue(isOn(true))
+        XCTAssertFalse(app.buttons["Stay in TinyVoice"].exists, "opened by hand: show the main page")
+        app.terminate()
+        settings.activate()
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "a closed app should count as off")
+        open.tap()
+        XCTAssertTrue(app.buttons["Stay in TinyVoice"].waitForExistence(timeout: 8), "not shown when the app was closed")
+        app.buttons["Stay in TinyVoice"].tap()
+        XCTAssertTrue(isOn(true))
+        toggleMicrophone()
+        XCTAssertTrue(isOn(false))
     }
 
     private func enableKeyboard() {

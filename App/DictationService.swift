@@ -7,7 +7,8 @@ final class DictationService: ObservableObject {
     static let idleLimit: TimeInterval = 10 * 60
 
     @Published private(set) var state = Bridge.State()
-    @Published private(set) var openedFromKeyboard = false
+    /// The keyboard in another app opened this one, and the user should go back there.
+    @Published private(set) var showsWayBack = false
 
     private let worker = TranscriptionWorker()
     private var capture: AudioCapture?
@@ -33,6 +34,9 @@ final class DictationService: ObservableObject {
                 // Later, not here: replacing an engine inside its own notification can deadlock.
                 DispatchQueue.main.async { self?.restartEngine(note.object) }
             },
+            center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.hideWayBack() }
+            },
         ]
         publish()
     }
@@ -40,9 +44,15 @@ final class DictationService: ObservableObject {
     func open(_ url: URL) {
         guard url.scheme == Bridge.urlScheme else { return }
         let code = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "lang" }?.value
-        openedFromKeyboard = true
-        Task { await startSession(Language(rawValue: code ?? "") ?? .bangla) }
+        // Already active: the tap came from the text field in this app.
+        showsWayBack = UIApplication.shared.applicationState != .active
+        Task {
+            await startSession(Language(rawValue: code ?? "") ?? .bangla)
+            if state.phase == .off { hideWayBack() }  // the main page shows what went wrong
+        }
     }
+
+    func hideWayBack() { showsWayBack = false }
 
     func startSession(_ language: Language) async {
         lastUse = Date()
@@ -81,7 +91,7 @@ final class DictationService: ObservableObject {
         capture?.stop()
         capture = nil
         worker.cancel()
-        openedFromKeyboard = false
+        hideWayBack()
         state = Bridge.State(error: error)
         publish()
     }
