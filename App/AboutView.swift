@@ -74,7 +74,7 @@ struct PrivacyView: View {
             StorageSection()
             Section("Your voice") {
                 Text("Speech is turned into text on this iPhone. Audio is held in memory while you dictate and is never saved or sent anywhere.")
-                Text("The microphone stays on between dictations so the keyboard can use it, until you turn it off or do not use it for 10 minutes. Sound is ignored unless you are dictating.")
+                Text("The microphone stays on between dictations so the keyboard can use it, until you turn it off or the time you chose runs out. Sound is ignored unless you are dictating.")
             }
             Section("Your text") {
                 Text("The last dictated text is kept on this iPhone to hand it to the keyboard, until your next dictation or until the microphone turns off. You can clear it above.")

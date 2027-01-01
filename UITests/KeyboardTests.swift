@@ -185,6 +185,30 @@ final class KeyboardTests: XCTestCase {
         XCTAssertTrue(isOn(false))
     }
 
+    func testIdleTimeTurnsOffMicrophone() throws {
+        app.launchEnvironment["TINYVOICE_TEST_WAV"] = ProcessInfo.processInfo.environment["TINYVOICE_TEST_WAV"]
+        app.launchArguments = ["-idleMinutes", "0"]
+        app.launch()
+        toggleMicrophone()
+        XCTAssertTrue(isOn(true))
+        XCTAssertTrue(isOn(false), "session did not end")
+
+        app.launchArguments = []
+        app.launch()
+        toggleMicrophone()
+        XCTAssertTrue(isOn(true))
+        XCTAssertFalse(isOn(false, within: 6), "default must be longer")
+        let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Turn off after'")).firstMatch
+        picker.tap()
+        app.buttons["1 hour"].firstMatch.tap()
+        app.launch()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertTrue("\(picker.label) \(picker.value ?? "")".contains("1 hour"), "not kept: \(picker.label)")
+        snap("idle")
+        picker.tap()
+        app.buttons["10 minutes"].firstMatch.tap()
+    }
+
     private func enableKeyboard() {
         settings.terminate()  // it may still show an old page
         let setup = app.buttons["Open Settings"].firstMatch

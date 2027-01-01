@@ -53,6 +53,6 @@ To test:
 
 Why the keyboard opens TinyVoice: keyboard extensions have no microphone access, so recording has to start in the containing app. The keyboard opens only its own containing app, only when the user taps the microphone, and only when no session is running.
 
-Why the app uses background audio: during a session it records while the user is in another app. The system microphone indicator is visible, audio is discarded unless the user is dictating, and the session ends after 10 minutes without use or when the user stops it.
+Why the app uses background audio: during a session it records while the user is in another app. The system microphone indicator is visible, audio is discarded unless the user is dictating, and the session ends after a time without use that the user can choose (10 minutes by default, 4 hours at most) or when the user stops it.
 
 Full Access is used only for the shared App Group container through which the keyboard and the app exchange commands and text. The app makes no network requests. Without Full Access, the Bangla and English letter keys, digits and punctuation all work.

@@ -58,6 +58,7 @@ struct HomeView: View {
 private struct MicrophoneSection: View {
     @EnvironmentObject private var service: DictationService
     @AppStorage("language") private var language = Language.bangla
+    @AppStorage(DictationService.idleKey) private var idleMinutes = DictationService.defaultIdleMinutes
 
     private var isOn: Binding<Bool> {
         Binding { service.state.phase != .off } set: { on in
@@ -70,11 +71,20 @@ private struct MicrophoneSection: View {
             Toggle(isOn: isOn) {
                 Label("Microphone", systemImage: isOn.wrappedValue ? "mic.fill" : "mic.slash")
             }
+            Picker(selection: $idleMinutes) {
+                ForEach(DictationService.idleChoices, id: \.self) { Text(Self.duration($0)).tag($0) }
+            } label: {
+                Label("Turn off after", systemImage: "timer")
+            }
             if let error = service.state.error { Text(error).foregroundStyle(.red) }
         } footer: {
             Text(isOn.wrappedValue
-                 ? "Ready. Use the TinyVoice keyboard in any app. The microphone turns off after 10 minutes without use."
+                 ? "Ready. Use the TinyVoice keyboard in any app. The microphone turns off after \(Self.duration(idleMinutes)) without use."
                  : "Turns on when you tap the mic on the keyboard. Sound is only transcribed while you dictate, and is never saved.")
         }
+    }
+
+    private static func duration(_ minutes: Int) -> String {
+        Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide))
     }
 }

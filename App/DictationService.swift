@@ -4,7 +4,9 @@ import SwiftUI
 /// Holds the microphone session and serves the keyboard while in the background.
 @MainActor
 final class DictationService: ObservableObject {
-    static let idleLimit: TimeInterval = 10 * 60
+    static let idleKey = "idleMinutes"
+    static let defaultIdleMinutes = 10
+    static let idleChoices = [5, 10, 30, 60, 240]
 
     @Published private(set) var state = Bridge.State()
     /// The keyboard in another app opened this one, and the user should go back there.
@@ -17,6 +19,12 @@ final class DictationService: ObservableObject {
     private var lastCommand: UUID?
     private var commandObserver: DarwinObserver?
     private var systemObservers: [NSObjectProtocol] = []
+
+    private var idleLimit: TimeInterval {
+        let minutes = UserDefaults.standard.object(forKey: Self.idleKey) == nil
+            ? Self.defaultIdleMinutes : UserDefaults.standard.integer(forKey: Self.idleKey)
+        return TimeInterval(minutes * 60)
+    }
 
     init() {
         lastCommand = Bridge.readCommand()?.id
@@ -151,7 +159,7 @@ final class DictationService: ObservableObject {
 
     private func tick() {
         if state.phase == .listening { lastUse = Date() }
-        if Date().timeIntervalSince(lastUse) > Self.idleLimit { return endSession() }
+        if Date().timeIntervalSince(lastUse) > idleLimit { return endSession() }
         publish(notify: false)
     }
 

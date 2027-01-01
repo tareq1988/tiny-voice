@@ -7,8 +7,8 @@ TinyVoice does not collect any data.
 
 - **Voice:** speech is turned into text on your iPhone. Audio is held in memory while
   you dictate and is never saved or sent anywhere. The microphone
-  stays on between dictations so the keyboard can use it, until you turn it off or do not
-  use it for 10 minutes; sound is ignored unless you are dictating.
+  stays on between dictations so the keyboard can use it, until you turn it off or the time
+  you chose runs out; sound is ignored unless you are dictating.
 - **Text:** the last dictated text is kept on your iPhone to hand it to the keyboard,
   until your next dictation or until the microphone turns off. You can clear it in the app.
   What you type with the keys goes only to the app you are typing in.
