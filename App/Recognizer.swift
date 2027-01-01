@@ -12,6 +12,8 @@ struct RecognizerError: LocalizedError {
 final class Recognizer {
     private struct Word: Decodable { let text: String; let join: Bool? }
 
+    private static let leadingSilence = [Float](repeating: 0, count: 6400)  // 0.4 s
+
     private let modelDirectory: URL
     private var models: OpaquePointer?
     private var loaded: Language?
@@ -61,6 +63,8 @@ final class Recognizer {
         }
         recording = r
         booster = LevelBooster()
+        // The English model loses a word that begins right at the start, as people do after tapping the mic.
+        tinyasr_file_push(recording, Self.leadingSilence, Self.leadingSilence.count)
     }
 
     /// 16 kHz mono float samples. Returns the phrases that became final, "" if none.
