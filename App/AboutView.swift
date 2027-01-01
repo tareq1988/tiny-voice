@@ -18,7 +18,6 @@ struct AboutView: View {
             .listRowBackground(Color.clear)
 
             Section {
-                NavigationLink("Privacy") { PrivacyView() }
                 Link("Terms of Use", destination: Links.terms)
             }
 
@@ -69,15 +68,16 @@ private struct LicenseView: View {
 }
 
 /// Keep in step with PRIVACY.md.
-private struct PrivacyView: View {
+struct PrivacyView: View {
     var body: some View {
         List {
+            StorageSection()
             Section("Your voice") {
                 Text("Speech is turned into text on this iPhone. Audio is held in memory while you dictate and is never saved or sent anywhere.")
-                Text("During a listening session the microphone stays on so the keyboard can use it. Sound is ignored unless you are dictating.")
+                Text("The microphone stays on between dictations so the keyboard can use it, until you turn it off or do not use it for 10 minutes. Sound is ignored unless you are dictating.")
             }
             Section("Your text") {
-                Text("The last dictated text is kept on this iPhone to hand it to the keyboard, until your next dictation or the end of the session. You can clear it in the app.")
+                Text("The last dictated text is kept on this iPhone to hand it to the keyboard, until your next dictation or until the microphone turns off. You can clear it above.")
                 Text("What you type with the keys goes only to the app you are typing in.")
             }
             Section("Full Access") {
@@ -91,7 +91,7 @@ private struct PrivacyView: View {
                 Link(Links.email, destination: Links.mail)
             }
         }
-        .navigationTitle("Privacy")
+        .navigationTitle("Privacy and stored data")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

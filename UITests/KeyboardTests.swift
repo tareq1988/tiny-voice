@@ -12,16 +12,38 @@ final class KeyboardTests: XCTestCase {
         add(shot)
     }
 
+    private var microphone: XCUIElement { app.switches["Microphone"].firstMatch }
+    private func isOn(_ on: Bool, within seconds: TimeInterval = 8) -> Bool {
+        // XCTest's own waiting looks once a second, too slow for a session that lasts two.
+        let end = Date().addingTimeInterval(seconds)
+        repeat {
+            if microphone.exists, microphone.value as? String == (on ? "1" : "0") { return true }
+            usleep(100_000)
+        } while Date() < end
+        return false
+    }
+    private func toggleMicrophone() { microphone.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }
+    private func goHome() {
+        for _ in 0..<3 where !microphone.waitForExistence(timeout: 1) { app.navigationBars.buttons.firstMatch.tap() }
+    }
+    private func openPage(_ name: String) {
+        goHome()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.tap()
+        XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 3), "no page: \(name)")
+    }
+
     func testDictation() throws {
         continueAfterFailure = false
         app.launchEnvironment["TINYVOICE_TEST_WAV"] = ProcessInfo.processInfo.environment["TINYVOICE_TEST_WAV"]
         app.launch()
         XCTAssertTrue(app.staticTexts["TinyVoice"].waitForExistence(timeout: 5))
         snap("home")
+        openPage("Keyboard setup")
+        snap("setup")
         enableKeyboard()
         app.activate()
 
-        app.swipeDown()
+        openPage("Try the keyboard")
         let draft = app.descendants(matching: .any)["draft"].firstMatch
         // A tap during the switch back from Settings can get lost.
         for _ in 0..<3 where !app.keyboards.firstMatch.exists {
@@ -42,11 +64,10 @@ final class KeyboardTests: XCTestCase {
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
         if allow.waitForExistence(timeout: 2) { allow.tap() }  // microphone, on first use
         snap("after-open")
-        XCTAssertTrue(app.buttons["Stop listening session"].waitForExistence(timeout: 8), "mic tap did not start the session")
 
         let start = app.buttons["Start dictation"].firstMatch
-        if !start.waitForExistence(timeout: 3) { draft.tap() }
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        if !start.waitForExistence(timeout: 5) { draft.tap() }
+        XCTAssertTrue(start.waitForExistence(timeout: 5), "mic tap did not start the session")
         start.tap()
         let stop = app.buttons["Stop dictation"].firstMatch
         XCTAssertTrue(stop.waitForExistence(timeout: 5), "keyboard did not show listening")
@@ -106,17 +127,19 @@ final class KeyboardTests: XCTestCase {
         XCTAssertEqual(english(), " hi. To0OKa5b")
         tap("Voice")
 
+        goHome()
+        snap("home-after")
+        XCTAssertFalse(app.staticTexts["Set up the keyboard"].exists, "setup is done")
+        openPage("Privacy and stored data")
         let texts = app.descendants(matching: .any)["Dictated texts"].firstMatch
         let clear = app.buttons["Clear stored data"].firstMatch
-        for _ in 0..<4 where !(clear.exists && clear.isHittable) { draft.exists && draft.isHittable ? draft.swipeUp() : app.swipeUp() }
         XCTAssertEqual(texts.value as? String, "1")
         XCTAssertEqual(app.descendants(matching: .any)["Voice recordings"].firstMatch.value as? String, "0")
         snap("stored")
         clear.tap()
         XCTAssertEqual(texts.value as? String, "0")
-        let about = app.buttons["About, privacy and credits"].firstMatch
-        for _ in 0..<4 where !(about.exists && about.isHittable) { app.swipeUp() }
-        about.tap()
+        goHome()
+        app.buttons["About and credits"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Credits"].waitForExistence(timeout: 3))
         sleep(1)
         snap("about")

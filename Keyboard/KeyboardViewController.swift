@@ -70,6 +70,7 @@ final class KeyboardModel: ObservableObject {
 
     func appear() {
         hasFullAccess = controller?.hasFullAccess ?? false
+        if hasFullAccess { Bridge.markKeyboardRun() }
         showsGlobe = controller?.needsInputModeSwitchKey ?? true
         observer = DarwinObserver(Bridge.stateChanged) { [weak self] in self?.refresh() }
         // Also poll: this notices when the app was killed.

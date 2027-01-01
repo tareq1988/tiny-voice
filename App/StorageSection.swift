@@ -20,7 +20,7 @@ struct StorageSection: View {
         } header: {
             Text("Stored on this iPhone")
         } footer: {
-            Text("Your voice is never saved. Only the last dictated text is kept, until your next dictation or the end of the session.")
+            Text("Your voice is never saved. Only the last dictated text is kept, until your next dictation or until the microphone turns off.")
         }
         .onAppear { recordings = Self.recordingFiles().count }
     }

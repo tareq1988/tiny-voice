@@ -45,6 +45,10 @@ enum Bridge {
     static func send(_ command: Command) -> Bool { save(command, "command.json", commandSent) }
     static func readCommand() -> Command? { load("command.json") }
 
+    /// The keyboard is on and has Full Access: without it, it cannot write here.
+    static func markKeyboardRun() { if !keyboardHasRun { save(true, "keyboard.json", nil) } }
+    static var keyboardHasRun: Bool { load("keyboard.json") ?? false || readCommand() != nil }
+
     static func sessionURL(_ language: Language) -> URL {
         URL(string: "\(urlScheme)://session?lang=\(language.rawValue)")!
     }

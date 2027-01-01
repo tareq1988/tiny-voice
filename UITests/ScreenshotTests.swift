@@ -14,16 +14,14 @@ final class ScreenshotTests: XCTestCase {
         }
         app.launchEnvironment["TINYVOICE_TEST_WAV"] = ProcessInfo.processInfo.environment["TINYVOICE_TEST_WAV"]
         app.launch()
-        app.buttons["Start listening session"].tap()
+        app.switches["Microphone"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        app.buttons["Try the keyboard"].firstMatch.tap()
         let draft = app.descendants(matching: .any)["draft"].firstMatch
         draft.tap()
         let mic = app.buttons["Start dictation"].firstMatch
         for _ in 0..<4 where !mic.waitForExistence(timeout: 2) { app.buttons["Next keyboard"].firstMatch.tap() }
 
         app.buttons["বাংলা"].firstMatch.tap()
-        // Typing scrolls the page a little: bring the logo back.
-        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
-        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 90)))
         mic.tap()
         XCTAssertTrue(app.buttons["Stop dictation"].waitForExistence(timeout: 5))
         snap("1-listening")
@@ -38,7 +36,6 @@ final class ScreenshotTests: XCTestCase {
         snap("4-english-letters")
         app.terminate()
         app.launch()
-        for _ in 0..<2 { app.swipeUp() }
-        snap("5-storage")
+        snap("5-home")
     }
 }
