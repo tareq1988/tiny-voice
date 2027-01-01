@@ -65,6 +65,9 @@ struct ContentView: View {
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("TinyVoice")
             .toolbar(.hidden, for: .navigationBar)  // the logo row is the title
+            .overlay(alignment: .top) {  // keeps scrolled text from showing behind the clock
+                Color.clear.frame(height: 0).background(Color(.systemGroupedBackground), ignoresSafeAreaEdges: .top)
+            }
         }
     }
 }
